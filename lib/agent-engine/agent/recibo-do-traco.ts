@@ -64,6 +64,11 @@ const FERRAMENTAS = new Set([
   "open_human_case",
   "provide_case_update",
   "send_template",
+  // Atendimento jurídico (lib/juridico/ferramentas.ts): fora de AGENT_TOOL_DEFS
+  // porque só entram no turno com o módulo ligado.
+  "verificar_cliente_juridico",
+  "consultar_andamento_processual",
+  "marcar_triagem_juridica",
 ]);
 const ESTADOS = new Set(["ok", "falhou", "bloqueada"]);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

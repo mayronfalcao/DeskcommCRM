@@ -1156,6 +1156,26 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Atendimento jurídico: consulta de processos no DataJud, triagem, lista
+    // bloqueada de movimentações e importação da planilha de processos.
+    href: "/app/juridico",
+    label: "Processos",
+    description: "Base de processos do escritório: busca, vínculos a confirmar, planilha, falhas do DataJud e cache.",
+    icon: "ScalesSimple",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "agent",
+  },
+  {
+    href: "/app/settings/juridico",
+    label: "Jurídico & IA",
+    description: "Consulta de processos no DataJud, triagem de clientes e regras do agente do escritório.",
+    icon: "ScalesSimple",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
+  },
+  {
     // A tela da #3603. O prazo dos fluxos de etapa parada já se editava no
     // construtor, mas só fluxo por fluxo: nenhuma tela mostrava quais deles
     // alcançam cada etapa. A tela é uma JANELA para os fluxos de etapa parada:

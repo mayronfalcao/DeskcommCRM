@@ -14,6 +14,7 @@ services:
       dockerfile: Dockerfile
       args:
         APP_VERSION: ${APP_VERSION:-local}
+        NODE_HEAP_MB: ${NODE_HEAP_MB:-6144}
     image: deskcomm-app:local
     pull_policy: never
     restart: unless-stopped

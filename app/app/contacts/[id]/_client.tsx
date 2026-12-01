@@ -69,6 +69,7 @@ import { PessoaDoContato } from "@/components/crm-b2b/PessoaDoContato";
 import { linksParaExibir } from "@/lib/leads/links-de-contato";
 import { useTiposDeLink } from "@/hooks/leads/useTiposDeLink";
 import { DiagnosticoDoContato } from "@/components/contacts/DiagnosticoDoContato";
+import { ProcessoDoContato } from "@/components/contacts/ProcessoDoContato";
 import { podeEditarDiagnostico } from "@/lib/contacts/diagnostico-do-contato";
 
 interface Props {
@@ -79,6 +80,8 @@ interface Props {
   acessosMcp?: boolean;
   /** Módulo opcional `crm_b2b` ligado (doc 68, issue #3198). Ausente = desligado. */
   b2b?: boolean;
+  /** Atendimento jurídico ligado (Configurações › Jurídico & IA): mostra a aba "Processo Nº". */
+  juridico?: boolean;
 }
 
 
@@ -87,6 +90,7 @@ export function ContactDetailClient({
   paineisDeModulo = [],
   acessosMcp = false,
   b2b = false,
+  juridico = false,
 }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -435,6 +439,7 @@ export function ContactDetailClient({
       <Tabs defaultValue="overview">
         <TabsList>
           <TabsTrigger value="overview">{t("Visão geral")}</TabsTrigger>
+          {juridico && <TabsTrigger value="processo">{t("Processo Nº")}</TabsTrigger>}
           <TabsTrigger value="timeline">{t("Linha do tempo")}</TabsTrigger>
           <TabsTrigger value="diagnostico">{t("Diagnóstico")}</TabsTrigger>
           {isAdmin && <TabsTrigger value="lgpd">LGPD</TabsTrigger>}
@@ -657,6 +662,24 @@ export function ContactDetailClient({
             </div>
           ))}
         </TabsContent>
+
+        {juridico && (
+          <TabsContent value="processo" className="mt-4">
+            <ProcessoDoContato
+              contactId={contactId}
+              podeGerir={Boolean(
+                activeOrg &&
+                  ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager &&
+                  user.support?.access_mode !== "support_readonly",
+              )}
+              podeConsultar={Boolean(
+                activeOrg &&
+                  ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent &&
+                  user.support?.access_mode !== "support_readonly",
+              )}
+            />
+          </TabsContent>
+        )}
 
         <TabsContent value="timeline" className="mt-4">
           <TimelineView contactId={contactId} />

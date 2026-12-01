@@ -328,6 +328,10 @@ const schema = z.object({
   VERCEL_AI_GATEWAY_URL: z.string().optional().default(""),
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   OPENAI_API_KEY: z.string().optional().default(""),
+  // Atendimento jurídico (lib/juridico/config.ts): ambas opcionais. A chave do
+  // DataJud é PÚBLICA (CNJ); a tela tem precedência sobre ela.
+  GEMINI_API_KEY: z.string().optional().default(""),
+  DATAJUD_API_KEY: z.string().optional().default(""),
   // Esforço de raciocínio dos modelos da OpenAI (o*, gpt-5*, gpt-6*). `z.string()`
   // e NUNCA `z.enum` (motivo mais abaixo, em AGENT_DISPATCH_CONSUMER): quem valida
   // a grafia é o boot do worker, em `lib/agent-engine/env.ts`.

@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { moduloLigado } from "@/lib/instalacao/modulos";
+import { configJuridica } from "@/lib/juridico/config";
 import { paineisDaEntidade } from "@/lib/modulos/dados/paineis";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -40,12 +41,20 @@ export default async function ContactDetailPage({
   // Módulo opcional `crm_b2b` (doc 68, issue #3198): desligado, a ficha não
   // ganha o cartão "Pessoa" nem chama rota de empresas e pessoas.
   const b2b = await moduloLigado(createAdminClient(), "crm_b2b");
+  // Atendimento jurídico (Configurações › Jurídico & IA): a aba "Processo Nº".
+  const { data: org } = await createAdminClient()
+    .from("organizations")
+    .select("settings")
+    .eq("id", activeOrg.orgId)
+    .maybeSingle();
+  const juridico = configJuridica((org as { settings?: unknown } | null)?.settings).ativo;
   return (
     <ContactDetailClient
       contactId={id}
       paineisDeModulo={paineisDeModulo}
       acessosMcp={acessosMcp}
       b2b={b2b}
+      juridico={juridico}
     />
   );
 }

@@ -280,6 +280,16 @@ import {
 } from './skills';
 import { readSkillReference, skillHasReferences } from './skill-references';
 import { READ_ONLY_TOOLS, wrapToolsWithBreaker, type ToolBreakerThresholds } from './tool-breaker';
+import { blocoJuridicoDoPrompt } from '@/lib/juridico/config';
+import { carregarConfigJuridica } from '@/lib/juridico/config-pg';
+import {
+  aplicarTags,
+  consultarAndamentoProcessual,
+  TAG_LEAD_CAMPANHA,
+  verificarClienteJuridico,
+  type Contexto as ContextoJuridico,
+} from '@/lib/juridico/acesso';
+import { bateComGatilho, FERRAMENTAS_JURIDICAS, marcarTriagemJuridica } from '@/lib/juridico/ferramentas';
 import {
   loadChannelProvider,
   loadNotaDeVozDoCanal,
@@ -3747,6 +3757,23 @@ async function executarTurnoDoAgente(
   blocosNoIdioma(blocosResidentes, idiomaDaOrg).forEach((bloco, indice) => {
     blocosResidentes[indice] = bloco;
   });
+  // Atendimento jurídico (Configurações › Jurídico & IA): o texto editável do
+  // painel entra no FIM, depois da passada de idioma — é texto do escritório,
+  // não do produto, e não muda o prefixo de quem não liga o módulo.
+  const cfgJuridica = await carregarConfigJuridica(pool, tenantId);
+  if (cfgJuridica.ativo) {
+    blocosResidentes.push(blocoJuridicoDoPrompt(cfgJuridica));
+    // Gatilho de campanha determinístico: a tag não depende de o modelo lembrar.
+    if (!preview && bateComGatilho(currentInboundText, cfgJuridica.gatilhos_campanha)) {
+      try {
+        await aplicarTags(pool, tenantId, { leadId }, [TAG_LEAD_CAMPANHA]);
+      } catch (err) {
+        runLog.warn('tag de campanha jurídica não aplicada — turno segue', {
+          error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+        });
+      }
+    }
+  }
   const system = blocosResidentes.join('\n\n');
 
   // Seam de canal (F2-25): o envio vai SÓ pela interface ChannelAdapter — o
@@ -6479,6 +6506,65 @@ async function executarTurnoDoAgente(
       },
     }),
   };
+
+  // Atendimento jurídico: as ferramentas só existem com o módulo ligado e fora
+  // da prévia (gravam no CRM). Tenant/lead vêm da ROW do job — a trava de acesso
+  // (lib/juridico/acesso.ts) decide o resto, nunca o payload do modelo.
+  if (cfgJuridica.ativo && !preview) {
+    const ctxJuridico: ContextoJuridico = {
+      tenantId,
+      leadId,
+      agentId: agentConfig?.agentId ?? null,
+      origem: 'agente',
+      cfg: cfgJuridica,
+    };
+    const falhaJuridica = (err: unknown) => {
+      noteRunError(err instanceof Error ? err : new Error(String(err)));
+      return {
+        ok: false as const,
+        error: {
+          code: 'internal_error',
+          message:
+            'erro interno no atendimento jurídico — não informe nada sobre processos; avise que a equipe ' +
+            'vai continuar o atendimento e chame request_human_handoff.',
+        },
+      };
+    };
+    rawTools.verificar_cliente_juridico = tool({
+      ...FERRAMENTAS_JURIDICAS.verificar_cliente_juridico,
+      execute: async () => {
+        try {
+          return await verificarClienteJuridico(pool, ctxJuridico);
+        } catch (err) {
+          return falhaJuridica(err);
+        }
+      },
+    });
+    rawTools.consultar_andamento_processual = tool({
+      ...FERRAMENTAS_JURIDICAS.consultar_andamento_processual,
+      execute: async ({ opcao }) => {
+        try {
+          return await consultarAndamentoProcessual(pool, ctxJuridico, opcao);
+        } catch (err) {
+          return falhaJuridica(err);
+        }
+      },
+    });
+    rawTools.marcar_triagem_juridica = tool({
+      ...FERRAMENTAS_JURIDICAS.marcar_triagem_juridica,
+      execute: async (entrada) => {
+        try {
+          return await marcarTriagemJuridica(pool, ctxJuridico, entrada);
+        } catch (err) {
+          noteRunError(err instanceof Error ? err : new Error(String(err)));
+          return {
+            ok: false,
+            error: { code: 'internal_error', message: 'erro interno ao registrar a triagem — encerre o turno agora.' },
+          };
+        }
+      },
+    });
+  }
 
   // F3-02: a tool nativa só entra com janela configurada e callback habilitado
   // na versão publicada. Tenant/lead vêm da ROW do job (closure), nunca do
